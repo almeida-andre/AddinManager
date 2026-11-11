@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    GRID Add-in Manager: the desktop app (Grid.AddinManager.exe). It runs without Revit.
+    net48 because .NET Framework 4.8 is part of Windows 10 and 11: nothing else to install.
+    Core = files and logic (no WPF, covered by tests). UI = the window (also drawn by the sandbox). App = entry point.
+    No NuGet packages: XML through System.Xml.Linq, JSON through DataContractJsonSerializer.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>Grid.AddinManager</AssemblyName>
+    <RootNamespace>Grid.AddinManager</RootNamespace>
+    <StartupObject>Grid.AddinManager.App.Program</StartupObject>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <!-- 64-bit on 64-bit Windows: Program Files is the real one and Revit.exe processes can be inspected. -->
+    <Prefer32Bit>false</Prefer32Bit>
+    <ApplicationIcon>App\AppIcon.ico</ApplicationIcon>
+    <ApplicationManifest>App\app.manifest</ApplicationManifest>
+    <OutputPath>$(BaseOutputPath)$(Configuration)\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <Version>1.0.0</Version>
+    <Product>GRID Add-in Manager</Product>
+    <Company>GRID</Company>
+    <Description>Turns Revit add-ins on and off before Revit starts.</Description>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+</Project>

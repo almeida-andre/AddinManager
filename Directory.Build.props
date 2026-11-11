@@ -1,0 +1,27 @@
+<Project>
+  <!-- Shared by every project of this add-in: the add-in itself, the tests and the sandbox. -->
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <!-- Revit version to compile against: dotnet build -p:RevitVersion=2024|2025|2026.
+         build.ps1 builds every version; this default only matters for a plain dotnet build or an IDE. -->
+    <RevitVersion Condition="'$(RevitVersion)' == ''">2026</RevitVersion>
+    <RevitDir>C:\Program Files\Autodesk\Revit $(RevitVersion)</RevitDir>
+    <AddinName>Grid.AddinManager</AddinName>
+    <!-- Build output goes outside the source folder. The source may sit in a synced folder (OneDrive):
+         thousands of obj/bin files would be uploaded, and the sync client can lock them mid-build.
+         One obj folder per Revit version, so the builds for different years never share restore files. -->
+    <BuildRoot Condition="'$(BuildRoot)' == ''">$(LOCALAPPDATA)\RevitAddins\build\$(AddinName)\</BuildRoot>
+    <BaseIntermediateOutputPath>$(BuildRoot)obj\$(MSBuildProjectName)\$(RevitVersion)\</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(BuildRoot)bin\$(MSBuildProjectName)\</BaseOutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Build time, readable at run time: tells whether Revit loaded the latest build. -->
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>BuildTime</_Parameter1>
+      <_Parameter2>$([System.DateTime]::Now.ToString("yyyy-MM-dd HH:mm:ss"))</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+</Project>

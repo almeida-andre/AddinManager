@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The add-in's real window outside Revit, fed by FakeBackend. Compiles the same Core and UI files by link,
+    without any Revit API reference (that is why UI must never use Revit types).
+    Run with no arguments to open the window; with the snapshot option and a folder it saves one picture per
+    scenario and exits (see Program.cs; build.ps1 -Sandbox does this).
+    No double hyphen anywhere in this comment: XML comments cannot contain one, and the build breaks.
+  -->
+  <PropertyGroup>
+    <!-- Exe, not WinExe: the snapshot output shows in the terminal. -->
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Grid.AddinManager</RootNamespace>
+    <DefineConstants>$(DefineConstants);SANDBOX</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\src\AddinManager\Core\**\*.cs" Link="Core\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\..\src\AddinManager\UI\**\*.cs" Link="UI\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Page Include="..\..\src\AddinManager\UI\**\*.xaml" Link="UI\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

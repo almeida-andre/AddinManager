@@ -1,0 +1,52 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "sandbox", "sandbox", "{EBA21264-4E83-49E2-8908-D97C59EEB26B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AddinManager.Sandbox", "sandbox\AddinManager.Sandbox\AddinManager.Sandbox.csproj", "{3820225E-42BE-4139-847A-F0C475FAE207}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{2225777B-F31B-4D31-B66C-32764387139B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AddinManager", "src\AddinManager\AddinManager.csproj", "{0F143F38-921A-4C2D-8E27-88B60FEDB14E}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{F4381254-430E-4B23-928E-1A28B56F5D33}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AddinManager.Tests", "tests\AddinManager.Tests\AddinManager.Tests.csproj", "{A00FCE38-396A-4744-8E9A-B436484E860F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AddinManager.Revit", "src\AddinManager.Revit\AddinManager.Revit.csproj", "{25AC3C24-A68C-469E-A389-E36AC6F5FA0B}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{3820225E-42BE-4139-847A-F0C475FAE207}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3820225E-42BE-4139-847A-F0C475FAE207}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3820225E-42BE-4139-847A-F0C475FAE207}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3820225E-42BE-4139-847A-F0C475FAE207}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0F143F38-921A-4C2D-8E27-88B60FEDB14E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0F143F38-921A-4C2D-8E27-88B60FEDB14E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0F143F38-921A-4C2D-8E27-88B60FEDB14E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0F143F38-921A-4C2D-8E27-88B60FEDB14E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A00FCE38-396A-4744-8E9A-B436484E860F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A00FCE38-396A-4744-8E9A-B436484E860F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A00FCE38-396A-4744-8E9A-B436484E860F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A00FCE38-396A-4744-8E9A-B436484E860F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{25AC3C24-A68C-469E-A389-E36AC6F5FA0B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{25AC3C24-A68C-469E-A389-E36AC6F5FA0B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{25AC3C24-A68C-469E-A389-E36AC6F5FA0B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{25AC3C24-A68C-469E-A389-E36AC6F5FA0B}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{3820225E-42BE-4139-847A-F0C475FAE207} = {EBA21264-4E83-49E2-8908-D97C59EEB26B}
+		{0F143F38-921A-4C2D-8E27-88B60FEDB14E} = {2225777B-F31B-4D31-B66C-32764387139B}
+		{A00FCE38-396A-4744-8E9A-B436484E860F} = {F4381254-430E-4B23-928E-1A28B56F5D33}
+		{25AC3C24-A68C-469E-A389-E36AC6F5FA0B} = {2225777B-F31B-4D31-B66C-32764387139B}
+	EndGlobalSection
+EndGlobal

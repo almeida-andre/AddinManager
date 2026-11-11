@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Revit reads this manifest at startup from %AppData%\Autodesk\Revit\Addins\<year>\ (build.ps1 copies it there).
+  The assembly path is relative to this file: the DLL sits in a folder with the add-in's name next to it.
+  Keep AddInId unchanged for the life of the tool: a new id makes Revit treat it as a different add-in.
+-->
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>GRID Add-in Manager</Name>
+    <Assembly>Grid.AddinManager\Grid.AddinManager.Revit.dll</Assembly>
+    <FullClassName>Grid.AddinManager.Revit.App</FullClassName>
+    <AddInId>A17878D2-8A4B-4C05-8DAA-F4BC48AE0C4D</AddInId>
+    <VendorId>GRID</VendorId>
+    <VendorDescription>GRID</VendorDescription>
+  </AddIn>
+</RevitAddIns>

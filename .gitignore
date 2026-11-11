@@ -1,0 +1,9 @@
+bin/
+obj/
+.vs/
+.idea/
+*.user
+*.suo
+# Sandbox pictures and scan reports, if saved here by hand
+snapshots/
+*.tsv
