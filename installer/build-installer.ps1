@@ -3,8 +3,8 @@
 #   .\installer\build-installer.ps1            # Release build of the app + Revit button (2024, 2025, 2026), tests, setup
 #   .\installer\build-installer.ps1 -NoTests   # without running the tests
 #
-# Needs Revit 2024, 2025 and 2026 installed on this computer (each DLL compiles against that year's RevitAPI.dll), the
-# .NET SDK and Inno Setup 7. Works with Revit open: it only builds, it installs nothing here.
+# Needs the .NET 8 SDK, internet access the first time (the Revit API reference packages come from NuGet) and
+# Inno Setup 7. Revit does not need to be installed. Works with Revit open: it only builds, it installs nothing here.
 # The version comes from <Version> in Directory.Build.props.
 param([switch]$NoTests)
 $ErrorActionPreference = 'Continue'
@@ -34,9 +34,6 @@ Copy-Item (Join-Path $appOut "$name.exe"), (Join-Path $appOut "$name.exe.config"
 
 foreach ($y in $years) {
     Write-Host "== Revit $y (Release)" -ForegroundColor Cyan
-    if (-not (Test-Path "C:\Program Files\Autodesk\Revit $y\RevitAPI.dll")) {
-        Write-Host "FAILED: Revit $y is not installed on this computer; the installer needs every version" -ForegroundColor Red; exit 1
-    }
     & dotnet build (Join-Path $root 'src\AddinManager.Revit\AddinManager.Revit.csproj') -c Release "-p:RevitVersion=$y" -nologo -v:minimal
     if ($LASTEXITCODE -ne 0) { Write-Host "FAILED: build $y" -ForegroundColor Red; exit 1 }
     $dest = New-Item -ItemType Directory -Force (Join-Path $stage $y)

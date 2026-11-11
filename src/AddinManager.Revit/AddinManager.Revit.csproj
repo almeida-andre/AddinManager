@@ -24,15 +24,21 @@
     <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);MSB3277</MSBuildWarningsAsMessages>
   </PropertyGroup>
 
+  <!--
+    Compiled against the Revit API of the FIRST release of each year (reference assemblies from NuGet, compile time
+    only: nothing is copied next to the DLL), not against the Revit installed here. Two reasons:
+    - Revit 2025.5 and 2026.5 (November 2026) moved to .NET 10, so their RevitAPI.dll cannot be referenced from a
+      .NET 8 project. A .NET 8 DLL still runs in them (.NET 10 loads it), and also in every earlier update of the year.
+    - Building against x.0 means a member added by a later update is a compile error, not a crash on an older Revit.
+  -->
+  <PropertyGroup>
+    <RevitApiPackage Condition="'$(RevitVersion)' == '2024'">2024.0.0</RevitApiPackage>
+    <RevitApiPackage Condition="'$(RevitVersion)' == '2025'">2025.0.2</RevitApiPackage>
+    <RevitApiPackage Condition="'$(RevitVersion)' == '2026'">2026.0.4</RevitApiPackage>
+  </PropertyGroup>
   <ItemGroup>
-    <Reference Include="RevitAPI">
-      <HintPath>$(RevitDir)\RevitAPI.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="RevitAPIUI">
-      <HintPath>$(RevitDir)\RevitAPIUI.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPI" Version="$(RevitApiPackage)" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" Version="$(RevitApiPackage)" ExcludeAssets="runtime" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>

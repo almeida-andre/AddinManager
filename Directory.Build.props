@@ -10,7 +10,7 @@
     <RevitDir>C:\Program Files\Autodesk\Revit $(RevitVersion)</RevitDir>
     <AddinName>Grid.AddinManager</AddinName>
     <!-- Version of the app, the Revit button and the installer (installer\build-installer.ps1 reads it). -->
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Company>GRID</Company>
     <!-- Build output goes outside the source folder. The source may sit in a synced folder (OneDrive):
          thousands of obj/bin files would be uploaded, and the sync client can lock them mid-build.

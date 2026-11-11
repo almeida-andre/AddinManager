@@ -43,8 +43,8 @@ namespace Grid.AddinManager.UI
                 string text = Entry.Name;
                 if (!string.IsNullOrEmpty(Entry.Kind))
                     text += "\n" + Entry.Kind;
-                if (!string.IsNullOrEmpty(Entry.Vendor))
-                    text += " · " + Entry.Vendor;
+                if (!string.IsNullOrEmpty(VendorToolTip))
+                    text += " · " + VendorToolTip;
                 if (Entry.Bundle != null)
                     text += "\nBundle: " + Entry.Bundle;
                 foreach (string dll in Entry.Assemblies)
@@ -61,6 +61,40 @@ namespace Grid.AddinManager.UI
                 return text + "\nRight-click to open the folder or copy the path.";
             }
         }
+
+        public string VendorToolTip => string.IsNullOrEmpty(Entry.VendorDescription) ? Entry.Vendor : Entry.VendorDescription;
+
+        /// <summary>"15.5 s", or a dash when Revit has no record.</summary>
+        public string LoadText => Entry.LoadTimeMs.HasValue ? RevitAddinsData.FormatSeconds(Entry.LoadTimeMs.Value) : "—";
+
+        /// <summary>For sorting: -1 when unknown.</summary>
+        public double LoadMs => Entry.LoadTimeMs ?? -1;
+
+        /// <summary>2 seconds or more: worth a look when Revit is slow to start.</summary>
+        public bool IsSlow => Entry.LoadTimeMs >= MainViewModel.SlowMs;
+
+        public string LoadToolTip
+        {
+            get
+            {
+                if (!Entry.LoadTimeMs.HasValue)
+                    return Entry.Years.Count > 0 && Entry.Years.Max() < 2025
+                        ? "Revit 2024 and older do not record load times."
+                        : "No record yet. Revit 2025 and later record it each time they start with the add-in on.";
+                string text = "Revit " + Entry.LoadTimeYear + " took " + LoadText + " to load it the last time it started"
+                    + (Entry.LoadTimeMeasured.HasValue ? " (" + Entry.LoadTimeMeasured.Value.ToString("yyyy-MM-dd HH:mm") + ")" : "") + ".";
+                foreach (string part in Entry.LoadTimeParts)
+                    text += "\n  " + part;
+                if (!Entry.IsLoaded)
+                    text += "\nIt is off now: the time is from when it was on.";
+                return text;
+            }
+        }
+
+        public bool IsDisabledInRevit => Entry.DisabledInRevit;
+
+        public string DisabledInRevitToolTip => "Turned off in Revit " + Entry.LoadTimeYear + "'s own Add-Ins Manager (Manage tab): "
+            + "Revit skips it even though its manifest is on. Turn it back on there.";
 
         public bool IsDuplicate => Entry.State == AddinState.Duplicate;
 

@@ -27,7 +27,7 @@ namespace Grid.AddinManager.Tests
 
         /// <summary>Writes a manifest (and, unless told not to, the DLL it names) and returns its path.</summary>
         public string Manifest(AddinRoot root, string relativePath, string name, string type = "Application",
-            string vendor = "ACME, www.acme.com", bool withDll = true)
+            string vendor = "ACME, www.acme.com", bool withDll = true, string id = null)
         {
             string path = Path.Combine(root.Path, relativePath);
             Directory.CreateDirectory(Path.GetDirectoryName(path));
@@ -36,6 +36,7 @@ namespace Grid.AddinManager.Tests
                 "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<RevitAddIns>\n  <AddIn Type=\"" + type + "\">\n" +
                 "    <" + tag + ">" + name + "</" + tag + ">\n" +
                 "    <Assembly>" + name.Replace(" ", "") + ".dll</Assembly>\n" +
+                (id != null ? "    <AddInId>" + id + "</AddInId>\n" : "") +
                 "    <VendorId>ACME</VendorId>\n    <VendorDescription>" + vendor + "</VendorDescription>\n" +
                 "  </AddIn>\n</RevitAddIns>\n");
             if (withDll)

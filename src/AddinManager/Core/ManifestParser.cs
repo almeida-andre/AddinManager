@@ -11,12 +11,37 @@ namespace Grid.AddinManager.Core
     public sealed class ManifestInfo
     {
         public string Name { get; set; }
-        public string Vendor { get; set; }
+
+        /// <summary>Short vendor id (&lt;VendorId&gt;: "ADSK", "eirannejad"), as Revit's own Add-Ins Manager shows it.</summary>
+        public string VendorId { get; set; }
+
+        /// <summary>&lt;VendorDescription&gt; in full ("Autodesk, www.autodesk.com").</summary>
+        public string VendorDescription { get; set; }
+
         public string Kind { get; set; }
         public List<string> Assemblies { get; } = new List<string>();
 
+        /// <summary>Every &lt;AddIn&gt; entry: its id is how Revit records its load time.</summary>
+        public List<AddinPart> Parts { get; } = new List<AddinPart>();
+
         /// <summary>Why the file could not be read, or null.</summary>
         public string Problem { get; set; }
+    }
+
+    /// <summary>One &lt;AddIn&gt; entry of a manifest.</summary>
+    public sealed class AddinPart
+    {
+        public AddinPart(string id, string name, string type)
+        {
+            Id = id;
+            Name = name;
+            Type = type;
+        }
+
+        /// <summary>The &lt;AddInId&gt; GUID, without braces.</summary>
+        public string Id { get; }
+        public string Name { get; }
+        public string Type { get; }
     }
 
     /// <summary>
@@ -63,7 +88,13 @@ namespace Grid.AddinManager.Core
                     appName = appName ?? name;
                 }
 
-                info.Vendor = info.Vendor ?? First(FirstPart(Child(addin, "VendorDescription")), Child(addin, "VendorId"));
+                info.VendorId = info.VendorId ?? Child(addin, "VendorId");
+                info.VendorDescription = info.VendorDescription ?? Child(addin, "VendorDescription");
+
+                // <AddInId> (older manifests: <ClientId>) is the GUID Revit keys its own records by.
+                string id = First(Child(addin, "AddInId"), Child(addin, "ClientId"));
+                if (id != null)
+                    info.Parts.Add(new AddinPart(id.Trim('{', '}', ' '), First(name, Child(addin, "Text")) ?? "", type));
 
                 string assembly = Child(addin, "Assembly");
                 if (assembly != null)
@@ -117,7 +148,7 @@ namespace Grid.AddinManager.Core
         }
 
         /// <summary>"Autodesk, www.autodesk.com" -> "Autodesk".</summary>
-        static string FirstPart(string text)
+        public static string FirstPart(string text)
         {
             if (string.IsNullOrWhiteSpace(text))
                 return null;

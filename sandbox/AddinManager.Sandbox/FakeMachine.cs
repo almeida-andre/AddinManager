@@ -45,11 +45,53 @@ namespace Grid.AddinManager.Sandbox
                 Path.Combine(Dir, "backup"),
                 (op, backup) => op.Source.Contains(@"\ProgramData\") ? OpResult.Denied(op) : FileOps.Execute(op, backup));
             return new MachineHost(Roots, runner, new ProfileStore(Path.Combine(Dir, "profiles.json")),
-                () => new[] { 2024, 2025, 2026 }, () => running ?? new[] { 2025 });
+                () => new[] { 2024, 2025, 2026 }, () => running ?? new[] { 2025 },
+                new RevitAddinsData(Path.Combine(Dir, @"AppData\Autodesk\Revit")));
+        }
+
+        /// <summary>Load times (ms) Revit 2025 "measured" for the fake add-ins; 2026 gets a little less.</summary>
+        static readonly Dictionary<string, double> LoadTimes = new Dictionary<string, double>
+        {
+            ["PyRevitLoader"] = 15524, ["Kinship"] = 3576, ["Rhino.Inside.Revit"] = 2648, ["ModPlus"] = 1850,
+            ["FilterMore"] = 740, ["DiRoots.One"] = 617, ["ProSheets"] = 473, ["D5 Converter"] = 210,
+            ["MKS Revit Tools"] = 160, ["Revit IFC"] = 120, ["RevitLookup"] = 95, ["Worksharing Monitor"] = 88,
+            ["Esquadrias"] = 46, ["eTransmit for Revit"] = 33, ["Total Carbon Analysis for Revit: embodied carbon early-stage estimator"] = 31,
+            ["BatchPrint"] = 18, ["Effortless Views"] = 13, ["AlignTag"] = 3, ["Bluebeam Revu Plugin"] = 1210,
+        };
+
+        static readonly Dictionary<string, string> VendorIds = new Dictionary<string, string>
+        {
+            ["Autodesk, www.autodesk.com"] = "ADSK", ["Autodesk"] = "ADSK", ["DiRoots"] = "www.diroots.com",
+            ["Bluebeam, Inc."] = "Bluebeam", ["D5 Render"] = "D5", ["Robert McNeel & Associates"] = "com.mcneel",
+            ["Eirik Wahl & Ehsan Iran-Nejad"] = "eirannejad", ["Lookup Foundation"] = "Lookup", ["Kinship"] = "ANDK",
+            ["Effortless BIM"] = "Effortless", ["Content Catalog"] = "CCAT", ["Grid"] = "GRID",
+            ["Juan Osborne - WiseBuild.es"] = "JuanOsborne", ["BIM 42"] = "BM42",
+        };
+
+        /// <summary>The same add-in keeps its id in every version, as most vendors do.</summary>
+        static string IdFor(string name)
+        {
+            using (var md5 = System.Security.Cryptography.MD5.Create())
+                return new Guid(md5.ComputeHash(System.Text.Encoding.UTF8.GetBytes(name))).ToString();
+        }
+
+        /// <summary>Revit's own AddInsSettings.json for 2025 and 2026 (Revit 2024 writes none).</summary>
+        void WriteRevitRecords()
+        {
+            foreach (int year in new[] { 2025, 2026 })
+            {
+                var items = LoadTimes.Select(kv =>
+                    "{\"Disabled\":" + (year == 2025 && kv.Key == "Effortless Views" ? "true" : "false")
+                    + ",\"GUID\":\"" + IdFor(kv.Key) + "\",\"LoadTime\":" + Math.Round(year == 2025 ? kv.Value : kv.Value * 0.9)
+                    + ",\"Name\":\"" + kv.Key + "\",\"Vendor\":\"X\"}");
+                Write(Path.Combine(Dir, @"AppData\Autodesk\Revit\Autodesk Revit " + year + @"\AddinsData\AddInsSettings.json"),
+                    "{\"DisableAllAddIns\":false,\"AddInItemSettings\":[" + string.Join(",", items) + "]}");
+            }
         }
 
         void Fill(bool brokenBundle)
         {
+            WriteRevitRecords();
             foreach (int y in new[] { 2024, 2025, 2026 })
             {
                 Add(AllUsers, y, "Autodesk.BatchPrint", "BatchPrint", "Autodesk, www.autodesk.com");
@@ -122,8 +164,9 @@ namespace Grid.AddinManager.Sandbox
                 "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<RevitAddIns>\n  <AddIn Type=\"Application\">\n"
                 + "    <Name>" + System.Security.SecurityElement.Escape(name) + "</Name>\n"
                 + "    <Assembly>" + assembly + "</Assembly>\n"
-                + "    <AddInId>" + Guid.NewGuid() + "</AddInId>\n"
-                + "    <VendorId>X</VendorId>\n    <VendorDescription>" + System.Security.SecurityElement.Escape(vendor) + "</VendorDescription>\n"
+                + "    <AddInId>" + IdFor(name) + "</AddInId>\n"
+                + "    <VendorId>" + (VendorIds.TryGetValue(vendor, out string vendorId) ? vendorId : vendor.Split(' ')[0])
+                + "</VendorId>\n    <VendorDescription>" + System.Security.SecurityElement.Escape(vendor) + "</VendorDescription>\n"
                 + "  </AddIn>\n</RevitAddIns>\n");
             if (dll)
                 Write(Path.Combine(Path.GetDirectoryName(path), assembly), "");

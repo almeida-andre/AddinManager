@@ -43,17 +43,19 @@ namespace Grid.AddinManager.Core
     {
         readonly IReadOnlyList<AddinRoot> _roots;
         readonly ChangeRunner _runner;
+        readonly RevitAddinsData _revitData;
         readonly Func<IReadOnlyList<int>> _installed;
         readonly Func<IReadOnlyList<int>> _running;
 
         public MachineHost(IReadOnlyList<AddinRoot> roots, ChangeRunner runner, ProfileStore profiles,
-            Func<IReadOnlyList<int>> installed, Func<IReadOnlyList<int>> running)
+            Func<IReadOnlyList<int>> installed, Func<IReadOnlyList<int>> running, RevitAddinsData revitData = null)
         {
             _roots = roots;
             _runner = runner;
             Profiles = profiles;
             _installed = installed;
             _running = running;
+            _revitData = revitData;
         }
 
         public static MachineHost ForThisMachine(IElevator elevator) =>
@@ -62,10 +64,23 @@ namespace Grid.AddinManager.Core
                 new ChangeRunner(elevator, new ChangeLog(AppPaths.ChangeLogFile), AppPaths.BackupRoot),
                 new ProfileStore(AppPaths.ProfilesFile),
                 RevitInfo.InstalledYears,
-                RevitInfo.RunningYears);
+                RevitInfo.RunningYears,
+                RevitAddinsData.ForThisMachine());
 
         public ProfileStore Profiles { get; }
-        public ScanResult Scan() => ManifestScanner.Scan(_roots);
+
+        /// <summary>The manifests on disk, with Revit's own load times and "disabled" flags when it has them.</summary>
+        public ScanResult Scan()
+        {
+            ScanResult result = ManifestScanner.Scan(_roots);
+            if (_revitData != null)
+            {
+                _revitData.Reset();
+                _revitData.Annotate(result.Entries);
+                result.RevitDisablesAllIn.AddRange(_revitData.YearsWithAllDisabled(result.Entries.SelectMany(e => e.Years)));
+            }
+            return result;
+        }
         public ApplyReport Apply(IReadOnlyList<StagedChange> changes) => _runner.Apply(changes);
         public IReadOnlyList<int> InstalledRevitYears() => _installed();
         public IReadOnlyList<int> RunningRevitYears() => _running();

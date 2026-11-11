@@ -20,7 +20,33 @@ namespace Grid.AddinManager.Core
     public sealed class AddinEntry
     {
         public string Name { get; set; }
+
+        /// <summary>Short vendor, as Revit's Add-Ins Manager shows it: the &lt;VendorId&gt; ("ADSK", "com.mcneel").</summary>
         public string Vendor { get; set; }
+
+        /// <summary>The full &lt;VendorDescription&gt; ("Autodesk, www.autodesk.com"), for the tooltip and search.</summary>
+        public string VendorDescription { get; set; }
+
+        /// <summary>The &lt;AddIn&gt; entries of the manifest (ids match Revit's load-time records).</summary>
+        public IReadOnlyList<AddinPart> Parts { get; set; } = new AddinPart[0];
+
+        /// <summary>
+        /// Milliseconds Revit took to load it the last time that version started (sum of its applications), from
+        /// Revit's own AddInsSettings.json (Revit 2025 and later). Null when Revit has no record.
+        /// </summary>
+        public double? LoadTimeMs { get; set; }
+
+        /// <summary>The Revit version the load time comes from.</summary>
+        public int? LoadTimeYear { get; set; }
+
+        /// <summary>When that Revit version last wrote its records (its last start).</summary>
+        public System.DateTime? LoadTimeMeasured { get; set; }
+
+        /// <summary>"Name: 1.20 s" per application, when the manifest has more than one.</summary>
+        public IReadOnlyList<string> LoadTimeParts { get; set; } = new string[0];
+
+        /// <summary>Turned off in Revit's own Add-Ins Manager: Revit skips it although X.addin is on.</summary>
+        public bool DisabledInRevit { get; set; }
 
         /// <summary>"Application", "Command", "Application + 3 commands"...</summary>
         public string Kind { get; set; }

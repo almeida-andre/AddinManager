@@ -12,7 +12,7 @@ namespace Grid.AddinManager.UI
 {
     public enum ScopeFilter { All, AllUsers, Me }
 
-    public enum StateFilter { All, On, Off, Pending, Duplicate, MissingDll, Unreadable }
+    public enum StateFilter { All, On, Off, Pending, Slow, Duplicate, MissingDll, Unreadable, DisabledInRevit }
 
     /// <summary>
     /// The Add-in Manager window. Switches and batch buttons only stage changes; Apply writes them to disk (with at most
@@ -33,6 +33,7 @@ namespace Grid.AddinManager.UI
         bool _sortDescending;
         string _status = "";
         string _revitNote;
+        string _revitManagerNote;
         string _scanNote;
         string _scanNoteToolTip;
         bool _showProfiles = true;
@@ -51,9 +52,11 @@ namespace Grid.AddinManager.UI
                 new Option<StateFilter>("On", StateFilter.On),
                 new Option<StateFilter>("Off", StateFilter.Off),
                 new Option<StateFilter>("Pending", StateFilter.Pending),
+                new Option<StateFilter>("Slow (2 s or more)", StateFilter.Slow),
                 new Option<StateFilter>("Duplicates", StateFilter.Duplicate),
                 new Option<StateFilter>("Missing DLL", StateFilter.MissingDll),
                 new Option<StateFilter>("Unreadable", StateFilter.Unreadable),
+                new Option<StateFilter>("Off in Revit's manager", StateFilter.DisabledInRevit),
             };
             _stateOption = StateOptions[0];
 
@@ -157,9 +160,46 @@ namespace Grid.AddinManager.UI
         public int CheckedCount => Rows.Count(r => r.IsChecked);
         public int PendingCount => Rows.Count(r => r.HasChange);
 
-        public string ShownText => ShownCount == TotalCount
-            ? TotalCount + (TotalCount == 1 ? " add-in" : " add-ins")
-            : ShownCount + " of " + TotalCount + " add-ins";
+        /// <summary>Load time from which an add-in counts as slow.</summary>
+        public const double SlowMs = 2000;
+
+        public string ShownText
+        {
+            get
+            {
+                string text = ShownCount == TotalCount
+                    ? TotalCount + (TotalCount == 1 ? " add-in" : " add-ins")
+                    : ShownCount + " of " + TotalCount + " add-ins";
+                string startup = StartupText;
+                return startup == null ? text : text + "  ·  " + startup;
+            }
+        }
+
+        /// <summary>
+        /// With one Revit version chosen: what its add-ins shown take to load at startup, by Revit's last measure.
+        /// With pending changes it shows now and after Apply ("39.8 s → 24.3 s").
+        /// </summary>
+        public string StartupText
+        {
+            get
+            {
+                if (_years.Count != 1)
+                    return null;
+                List<AddinRow> timed = ShownRows.Where(r => r.Entry.LoadTimeMs.HasValue && !r.Entry.DisabledInRevit).ToList();
+                if (timed.Count == 0)
+                    return null;
+                double now = timed.Where(r => r.Entry.IsLoaded).Sum(r => r.Entry.LoadTimeMs.Value);
+                double after = timed.Where(r => r.IsOn).Sum(r => r.Entry.LoadTimeMs.Value);
+                string text = Math.Abs(now - after) < 0.5
+                    ? RevitAddinsData.FormatSeconds(now)
+                    : RevitAddinsData.FormatSeconds(now) + " → " + RevitAddinsData.FormatSeconds(after);
+                return text + " to load at startup";
+            }
+        }
+
+        public string ShownToolTip => _years.Count == 1
+            ? "Load time: the add-ins shown that are on, as Revit " + _years.First() + " measured them the last time it started."
+            : "Choose one Revit version to see how long its add-ins take to load at startup (Revit 2025 and later).";
 
         public string CheckedText
         {
@@ -212,6 +252,13 @@ namespace Grid.AddinManager.UI
         {
             get => _revitNote;
             private set => Set(ref _revitNote, value);
+        }
+
+        /// <summary>"Revit 2026's own Add-Ins Manager is set to disable all add-ins..." or null.</summary>
+        public string RevitManagerNote
+        {
+            get => _revitManagerNote;
+            private set => Set(ref _revitManagerNote, value);
         }
 
         /// <summary>"1 folder could not be read" or null; the details are in <see cref="ScanNoteToolTip"/>.</summary>
@@ -321,6 +368,9 @@ namespace Grid.AddinManager.UI
                 : scan.Problems.Count == 1 ? "1 folder could not be read" : scan.Problems.Count + " folders could not be read";
             ScanNoteToolTip = scan.Problems.Count == 0 ? null : string.Join("\n", scan.Problems);
             RevitNote = DescribeRunning(SafeRunning());
+            RevitManagerNote = scan.RevitDisablesAllIn.Count == 0 ? null
+                : "Revit " + string.Join(", ", scan.RevitDisablesAllIn) + ": its own Add-Ins Manager (Manage tab) is set to "
+                  + "disable all add-ins, so none of them load there.";
             if (keepState)
                 Status = "List read again.";
             Changed();
@@ -398,11 +448,13 @@ namespace Grid.AddinManager.UI
                 case StateFilter.On: if (!row.IsOn) return false; break;
                 case StateFilter.Off: if (row.IsOn) return false; break;
                 case StateFilter.Pending: if (!row.HasChange) return false; break;
+                case StateFilter.Slow: if (!row.IsSlow) return false; break;
                 case StateFilter.Duplicate: if (!row.IsDuplicate) return false; break;
                 case StateFilter.MissingDll: if (!row.HasMissingDll) return false; break;
                 case StateFilter.Unreadable: if (!row.IsUnreadable) return false; break;
+                case StateFilter.DisabledInRevit: if (!row.IsDisabledInRevit) return false; break;
             }
-            return TextFilter.Matches(_search, row.Name, row.Vendor, row.Location, row.Year, row.Entry.Kind);
+            return TextFilter.Matches(_search, row.Name, row.Vendor, row.Entry.VendorDescription, row.Location, row.Year, row.Entry.Kind);
         }
 
         void SetScope(ScopeFilter scope)
@@ -445,7 +497,7 @@ namespace Grid.AddinManager.UI
             else
             {
                 _sortColumn = column;
-                _sortDescending = column == "Year" || column == "On"; // newest first, on first
+                _sortDescending = column == "Year" || column == "On" || column == "Load"; // newest, on, slowest first
             }
             ApplySort();
         }
@@ -489,6 +541,7 @@ namespace Grid.AddinManager.UI
                 {
                     case "Vendor": return string.Compare(a.Vendor, b.Vendor, StringComparison.CurrentCultureIgnoreCase);
                     case "Year": return a.SortYear.CompareTo(b.SortYear);
+                    case "Load": return a.LoadMs.CompareTo(b.LoadMs);
                     case "Scope": return string.Compare(a.ScopeLabel, b.ScopeLabel, StringComparison.Ordinal);
                     case "Location": return string.Compare(a.Location, b.Location, StringComparison.OrdinalIgnoreCase);
                     case "Status": return Rank(a).CompareTo(Rank(b));
@@ -498,7 +551,7 @@ namespace Grid.AddinManager.UI
             }
 
             static int Rank(AddinRow r) =>
-                r.HasChange ? 0 : r.IsUnreadable ? 1 : r.IsDuplicate ? 2 : r.HasMissingDll ? 3 : 4;
+                r.HasChange ? 0 : r.IsUnreadable ? 1 : r.IsDuplicate ? 2 : r.IsDisabledInRevit ? 3 : r.HasMissingDll ? 4 : 5;
         }
 
         // ---------------------------------------------------------------- checking and staging
@@ -789,6 +842,7 @@ namespace Grid.AddinManager.UI
             Raise(nameof(TotalCount));
             Raise(nameof(ShownCount));
             Raise(nameof(ShownText));
+            Raise(nameof(ShownToolTip));
             Raise(nameof(CheckedCount));
             Raise(nameof(CheckedText));
             Raise(nameof(AllShownChecked));

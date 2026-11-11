@@ -61,13 +61,16 @@ namespace Grid.AddinManager.App
 
         static int ScanReport(string file)
         {
-            ScanResult scan = ManifestScanner.Scan(AddinRoot.ForThisMachine());
+            ScanResult scan = MachineHost.ForThisMachine(null).Scan();
             var sb = new StringBuilder();
-            sb.AppendLine("Name\tVendor\tYears\tScope\tState\tIdentical\tMissingDll\tProblem\tLocation");
+            sb.AppendLine("Name\tVendor\tYears\tScope\tState\tLoadMs\tLoadYear\tOffInRevit\tIdentical\tMissingDll\tProblem\tLocation");
             foreach (AddinEntry e in scan.Entries)
                 sb.AppendLine(string.Join("\t", e.Name, e.Vendor, e.YearLabel, e.Scope, e.State,
+                    e.LoadTimeMs?.ToString(CultureInfo.InvariantCulture) ?? "", e.LoadTimeYear?.ToString() ?? "", e.DisabledInRevit,
                     e.State == AddinState.Duplicate ? e.DuplicateIdentical.ToString() : "",
                     e.MissingAssemblies.Count, e.Problem ?? "", e.Location));
+            foreach (int year in scan.RevitDisablesAllIn)
+                sb.AppendLine("NOTE\tRevit " + year + " disables all add-ins in its Add-Ins Manager");
             foreach (string problem in scan.Problems)
                 sb.AppendLine("PROBLEM\t" + problem);
             File.WriteAllText(Path.GetFullPath(file), sb.ToString(), new UTF8Encoding(true));

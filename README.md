@@ -14,6 +14,16 @@ with that Revit version already chosen.
   - by year: choose a version chip, then check all shown;
   - by name: search for it, or click *Same name in every version* (also in the right-click menu).
 - **Profiles** save the on/off state of the rows shown; *Load* stages a profile's differences.
+- **Vendor** shows the short vendor id from the manifest (`ADSK`, `eirannejad`, `com.mcneel`), as Revit's own
+  Add-Ins Manager does; the full description is in the tooltip and search finds both.
+- **LOAD** shows how long Revit took to load each add-in the last time that version started. Since Revit 2025, Revit
+  records this in `%AppData%\Autodesk\Revit\Autodesk Revit <year>\AddinsData\AddInsSettings.json`, which the app only reads.
+  Revit 2024 and older record nothing, so those rows show a dash.
+  - Add-ins taking 2 s or more are in amber, and the *Slow* filter lists them.
+  - With one Revit version chosen, the toolbar shows that version's startup total, and what it becomes after the
+    pending changes ("25.6 s → 10.1 s to load at startup").
+- Add-ins switched off in **Revit's own Add-Ins Manager** (Manage tab) are labelled *OFF IN REVIT*: Revit skips them
+  although their manifest is on.
 - Nothing is written until **Apply**. Changes under `ProgramData` / `Program Files` need administrator rights: Apply asks
   **once** (one Windows prompt) for all of them, and only for them.
 
@@ -88,7 +98,7 @@ Command line: `Grid.AddinManager.exe [--year 2025]` opens the window; `--scan-re
 | `src/AddinManager/Core` | Scanning manifests and bundles, planning and running renames, elevation guard, profiles. No WPF; unit-tested. |
 | `src/AddinManager/UI` | WPF window (house style: zinc palette, Aptos, card with shadow), view model. Drawn by the sandbox. |
 | `src/AddinManager/App` | Desktop entry point (`Program.cs`), `ProcessElevator` (runas), manifest, icon. |
-| `src/AddinManager.Revit` | The GRID C# > Utilities button: one DLL per Revit version (2024 .NET Framework 4.8, 2025/2026 .NET 8). |
+| `src/AddinManager.Revit` | The GRID C# > Utilities button: one DLL per Revit version (2024 .NET Framework 4.8, 2025/2026 .NET 8). It compiles against the first release of each year's Revit API (`Nice3point.Revit.Api.*` reference packages, compile time only), because Revit 2025.5/2026.5 moved to .NET 10 and their own DLLs cannot be referenced from .NET 8; the .NET 8 DLL loads in every update of the year. |
 | `tests/` | xUnit tests of Core on throwaway folder trees. |
 | `sandbox/` | The real window on a fake computer under %TEMP%; `--snapshot` saves one PNG per scenario. |
 | `tools/make-icons.ps1` | Draws the ribbon PNGs and the app's `.ico`. |

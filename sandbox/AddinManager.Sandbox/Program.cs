@@ -31,6 +31,14 @@ namespace Grid.AddinManager.Sandbox
                 vm.Search = "di";
             }),
 
+            // Revit 2025 chosen, slowest first, pyRevit staged off: the total shows now and after Apply.
+            new Scenario("load-times", m => m.Host(), (vm, w) =>
+            {
+                vm.Years.Single(c => c.Year == 2025).IsChecked = true;
+                vm.Sort.Execute("Load");
+                Row(vm, "PyRevitLoader", 2025).IsOn = false;
+            }),
+
             new Scenario("staged", m => m.Host(), (vm, w) =>
             {
                 vm.Years.Single(c => c.Year == 2025).IsChecked = true;

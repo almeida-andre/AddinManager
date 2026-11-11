@@ -11,6 +11,9 @@ namespace Grid.AddinManager.Core
 
         /// <summary>Folders or files that could not be read (shown in the window, never fatal).</summary>
         public List<string> Problems { get; } = new List<string>();
+
+        /// <summary>Revit versions whose own Add-Ins Manager is set to disable every add-in.</summary>
+        public List<int> RevitDisablesAllIn { get; } = new List<int>();
     }
 
     /// <summary>
@@ -144,7 +147,9 @@ namespace Grid.AddinManager.Core
             var entry = new AddinEntry
             {
                 Name = name,
-                Vendor = info.Vendor ?? fallbackVendor ?? "",
+                Vendor = info.VendorId ?? ManifestParser.FirstPart(info.VendorDescription) ?? fallbackVendor ?? "",
+                VendorDescription = info.VendorDescription ?? fallbackVendor ?? "",
+                Parts = info.Parts.ToArray(),
                 Kind = info.Kind,
                 Years = years.ToArray(),
                 OpenEnded = openEnded,

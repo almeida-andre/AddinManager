@@ -123,7 +123,8 @@ namespace Grid.AddinManager.Tests
                 AddinEntry e = ManifestScanner.Scan(t.Roots).Entries.Single();
 
                 Assert.Equal("Do Things", e.Name);
-                Assert.Equal("Boost Your BIM", e.Vendor);
+                Assert.Equal("ACME", e.Vendor); // the short <VendorId>, as Revit's Add-Ins Manager shows it
+                Assert.Equal("Boost Your BIM, www.byb.com", e.VendorDescription);
                 Assert.Equal("Command", e.Kind);
             }
         }
