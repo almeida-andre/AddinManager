@@ -19,9 +19,7 @@
     <ApplicationManifest>App\app.manifest</ApplicationManifest>
     <OutputPath>$(BaseOutputPath)$(Configuration)\</OutputPath>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-    <Version>1.0.0</Version>
     <Product>GRID Add-in Manager</Product>
-    <Company>GRID</Company>
     <Description>Turns Revit add-ins on and off before Revit starts.</Description>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
   </PropertyGroup>

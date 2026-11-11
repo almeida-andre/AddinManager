@@ -46,7 +46,20 @@ Answering **No** to the prompt skips only those changes. They stay pending, and 
 
 ## Install
 
-Close the Revit versions you install into (Revit locks its add-in DLLs), and the app if it is open, then:
+**With the installer** (no administrator rights, no Visual Studio): download `GRID-AddinManager-<version>-Setup.exe`
+from the repository's [Releases](https://github.com/almeida-andre/AddinManager/releases) and run it with Revit closed.
+It installs the app for your Windows user, plus the GRID C# button in each Revit version it finds (2024, 2025, 2026).
+It has English and Portuguese screens, and uninstalls from Windows' *Installed apps*. Profiles and the change log are
+kept. The setup is not code-signed, so Windows SmartScreen may ask for confirmation (*More info* › *Run anyway*).
+
+To make a new installer: raise `<Version>` in `Directory.Build.props`, then run
+
+```powershell
+.\installer\build-installer.ps1   # Release build, tests, then dist\GRID-AddinManager-<version>-Setup.exe (needs Inno Setup 7)
+```
+
+**From the source** (for development): close the Revit versions you install into (Revit locks its add-in DLLs), and
+the app if it is open, then:
 
 ```powershell
 .\build.ps1                      # build and install the app + the Revit button for 2024, 2025, 2026
@@ -79,5 +92,6 @@ Command line: `Grid.AddinManager.exe [--year 2025]` opens the window; `--scan-re
 | `tests/` | xUnit tests of Core on throwaway folder trees. |
 | `sandbox/` | The real window on a fake computer under %TEMP%; `--snapshot` saves one PNG per scenario. |
 | `tools/make-icons.ps1` | Draws the ribbon PNGs and the app's `.ico`. |
+| `installer/` | Inno Setup script and `build-installer.ps1` (output in `dist/`, not committed). |
 
 The app targets .NET Framework 4.8 (part of Windows 10 and 11) and uses no NuGet packages.
