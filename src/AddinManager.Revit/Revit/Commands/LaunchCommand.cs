@@ -35,6 +35,9 @@ namespace Grid.AddinManager.Revit.Commands
                     dialog.Show();
                     return Result.Cancelled;
                 }
+                // Fresh list of ribbon tools (catches a pyRevit reload since startup). Only new tools' icons are drawn:
+                // redrawing all of them takes over a second.
+                RibbonCapture.TrySave(data.Application, false);
                 string year = data.Application.Application.VersionNumber;
                 Process.Start(new ProcessStartInfo(exe, "--year " + year) { UseShellExecute = true });
                 return Result.Succeeded;

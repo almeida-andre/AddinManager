@@ -24,8 +24,10 @@ namespace Grid.AddinManager.Revit
             {
                 RibbonPanel panel = FindOrCreatePanel(app);
                 AddButton<Commands.LaunchCommand>(panel, "Add-in\nManager",
-                    "Opens the GRID Add-in Manager: choose which add-ins Revit loads when it starts. "
-                    + "Changes apply the next time Revit starts.", "icon");
+                    "Opens the GRID Add-in Manager: choose which add-ins Revit loads when it starts, and browse "
+                    + "the tools each add-in puts on the ribbon. Changes apply the next time Revit starts.", "icon");
+                // The ribbon is complete only once every add-in has started: read it at the first idle moment.
+                app.Idling += OnFirstIdle;
                 return Result.Succeeded;
             }
             catch (Exception ex)
@@ -37,6 +39,19 @@ namespace Grid.AddinManager.Revit
         }
 
         public Result OnShutdown(UIControlledApplication app) => Result.Succeeded;
+
+        /// <summary>
+        /// Once per Revit session: saves the add-in tools on the ribbon for the desktop app's Tools tab (see
+        /// <see cref="RibbonCapture"/>), then stops listening. Only icons not saved before are drawn, so later starts
+        /// cost a few milliseconds.
+        /// </summary>
+        static void OnFirstIdle(object sender, Autodesk.Revit.UI.Events.IdlingEventArgs e)
+        {
+            if (!(sender is UIApplication uiapp))
+                return;
+            uiapp.Idling -= OnFirstIdle;
+            RibbonCapture.TrySave(uiapp, false);
+        }
 
         /// <summary>
         /// Several independent add-ins can share one custom tab (and one panel): whichever loads first creates it,

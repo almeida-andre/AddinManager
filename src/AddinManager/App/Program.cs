@@ -15,6 +15,7 @@ namespace Grid.AddinManager.App
     ///   --year 2025                 opens it with Revit 2025 chosen (the GRID C# ribbon button passes its own version)
     ///   --apply ops-&lt;guid&gt;.txt     run by the app itself with administrator rights: applies the listed renames
     ///   --scan-report FILE          writes what it finds to FILE (tab-separated) and exits; changes nothing
+    ///   --tools-report FILE         writes the Tools tab's catalog to FILE (tab-separated, opens in Excel) and exits
     /// </summary>
     public static class Program
     {
@@ -29,6 +30,9 @@ namespace Grid.AddinManager.App
                 string report = Arg(args, "--scan-report");
                 if (report != null)
                     return ScanReport(report);
+                string toolsReport = Arg(args, "--tools-report");
+                if (toolsReport != null)
+                    return ToolsReport(toolsReport);
             }
             catch (Exception ex)
             {
@@ -76,6 +80,36 @@ namespace Grid.AddinManager.App
             File.WriteAllText(Path.GetFullPath(file), sb.ToString(), new UTF8Encoding(true));
             return 0;
         }
+
+        /// <summary>The Tools tab's catalog as a tab-separated file (opens in Excel); changes nothing.</summary>
+        static int ToolsReport(string file)
+        {
+            MachineHost host = MachineHost.ForThisMachine(null);
+            ToolInventory inventory = host.LoadTools(host.Scan().Entries);
+            var notes = host.Notes.Load();
+            var sb = new StringBuilder();
+            sb.AppendLine("Plugin\tKind\tVendor\tTab\tPanel\tMenu\tTool\tRevit\tState\tDescription\tMy note\tTags\tStarred\tDLL\tCommand\tpyRevit bundle");
+            foreach (ToolEntry t in inventory.Tools)
+            {
+                notes.TryGetValue(t.Key, out ToolNote note);
+                string state = t.ExtensionDisabled ? "extension off"
+                    : t.Addins.Count > 0 && t.Addins.All(a => !a.IsLoaded) ? "add-in off"
+                    : t.Source == ToolSource.PyRevitFolder ? "not seen on a ribbon" : "";
+                sb.AppendLine(string.Join("\t", new[]
+                {
+                    t.Plugin, t.PluginKind, t.Vendor, t.Tab, t.Panel, t.Group, t.Name, t.YearLabel, state,
+                    t.Summary, note?.Note, note?.Tags, note != null && note.Favorite ? "yes" : "",
+                    t.Assembly, t.ClassName, t.BundleFolder,
+                }.Select(Cell)));
+            }
+            foreach (string problem in inventory.Problems)
+                sb.AppendLine("PROBLEM\t" + Cell(problem));
+            File.WriteAllText(Path.GetFullPath(file), sb.ToString(), new UTF8Encoding(true));
+            return 0;
+        }
+
+        /// <summary>One cell: tabs and line breaks would break the columns.</summary>
+        static string Cell(string text) => (text ?? "").Replace("\t", " ").Replace("\r", " ").Replace("\n", " ");
 
         static string Arg(string[] args, string name)
         {

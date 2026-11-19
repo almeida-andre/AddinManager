@@ -18,6 +18,12 @@ namespace Grid.AddinManager.Core
         IReadOnlyList<int> RunningRevitYears();
 
         ProfileStore Profiles { get; }
+
+        /// <summary>The tools on the ribbons (snapshots saved by Revit) and in pyRevit folders, tied to these add-ins.</summary>
+        ToolInventory LoadTools(IReadOnlyList<AddinEntry> addins);
+
+        /// <summary>The user's notes, tags and stars on tools.</summary>
+        ToolNoteStore Notes { get; }
     }
 
     /// <summary>Where the app keeps its own files.</summary>
@@ -33,6 +39,7 @@ namespace Grid.AddinManager.Core
         public static string BackupRoot => Path.Combine(LocalData, "backup");
         public static string ErrorLogFile => Path.Combine(LocalData, "errors.log");
         public static string ProfilesFile => Path.Combine(RoamingData, "profiles.json");
+        public static string ToolNotesFile => Path.Combine(RoamingData, "tool-notes.json");
 
         /// <summary>Operations handed to the elevated copy of the app (deleted after each Apply).</summary>
         public static string TempFolder => Path.Combine(Path.GetTempPath(), "Grid.AddinManager");
@@ -46,9 +53,14 @@ namespace Grid.AddinManager.Core
         readonly RevitAddinsData _revitData;
         readonly Func<IReadOnlyList<int>> _installed;
         readonly Func<IReadOnlyList<int>> _running;
+        readonly string _ribbonFolder;
+        readonly Func<IReadOnlyList<PyRevitExtension>> _pyRevit;
 
+        /// <param name="ribbonFolder">Where Revit saves ribbon-&lt;year&gt;.json (null: no ribbon snapshots).</param>
+        /// <param name="pyRevit">Reads the pyRevit extensions (null: none).</param>
         public MachineHost(IReadOnlyList<AddinRoot> roots, ChangeRunner runner, ProfileStore profiles,
-            Func<IReadOnlyList<int>> installed, Func<IReadOnlyList<int>> running, RevitAddinsData revitData = null)
+            Func<IReadOnlyList<int>> installed, Func<IReadOnlyList<int>> running, RevitAddinsData revitData = null,
+            string ribbonFolder = null, Func<IReadOnlyList<PyRevitExtension>> pyRevit = null, ToolNoteStore notes = null)
         {
             _roots = roots;
             _runner = runner;
@@ -56,6 +68,9 @@ namespace Grid.AddinManager.Core
             _installed = installed;
             _running = running;
             _revitData = revitData;
+            _ribbonFolder = ribbonFolder;
+            _pyRevit = pyRevit;
+            Notes = notes ?? new ToolNoteStore(Path.Combine(Path.GetDirectoryName(profiles.File), "tool-notes.json"));
         }
 
         public static MachineHost ForThisMachine(IElevator elevator) =>
@@ -65,9 +80,40 @@ namespace Grid.AddinManager.Core
                 new ProfileStore(AppPaths.ProfilesFile),
                 RevitInfo.InstalledYears,
                 RevitInfo.RunningYears,
-                RevitAddinsData.ForThisMachine());
+                RevitAddinsData.ForThisMachine(),
+                RibbonFiles.DefaultFolder,
+                () =>
+                {
+                    List<string> roots = PyRevitScanner.RootsForThisMachine(out string config);
+                    string text = File.Exists(config) ? File.ReadAllText(config) : "";
+                    return PyRevitScanner.Scan(roots, text);
+                },
+                new ToolNoteStore(AppPaths.ToolNotesFile));
 
         public ProfileStore Profiles { get; }
+        public ToolNoteStore Notes { get; }
+
+        public ToolInventory LoadTools(IReadOnlyList<AddinEntry> addins)
+        {
+            var problems = new List<string>();
+            IReadOnlyList<PyRevitExtension> extensions = new PyRevitExtension[0];
+            if (_pyRevit != null)
+            {
+                try
+                {
+                    extensions = _pyRevit();
+                }
+                catch (Exception ex)
+                {
+                    problems.Add("pyRevit extensions could not be read: " + ex.Message);
+                }
+            }
+            ToolInventory inventory = _ribbonFolder == null
+                ? ToolCatalog.Build(new RibbonSnapshot[0], addins, extensions, null)
+                : ToolCatalog.Load(_ribbonFolder, addins, extensions);
+            inventory.Problems.AddRange(problems);
+            return inventory;
+        }
 
         /// <summary>The manifests on disk, with Revit's own load times and "disabled" flags when it has them.</summary>
         public ScanResult Scan()

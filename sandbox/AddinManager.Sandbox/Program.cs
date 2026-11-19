@@ -95,6 +95,45 @@ namespace Grid.AddinManager.Sandbox
                 w.Width = w.MinWidth;
                 w.Height = w.MinHeight;
             }),
+
+            // Tools tab: every plugin, a tool selected (notes, tags, star, details).
+            new Scenario("tools", m => m.Host(), (vm, w) =>
+            {
+                vm.ShowTools = true;
+                vm.Tools.Selected = vm.Tools.Rows.Single(r => r.Name == "Verificar Interferências");
+            }),
+
+            new Scenario("tools-search", m => m.Host(), (vm, w) =>
+            {
+                vm.ShowTools = true;
+                vm.Tools.Search = "sheets";
+                vm.Tools.Selected = vm.Tools.Rows.Single(r => r.Name == "SheetGen");
+            }),
+
+            // Tools whose add-in or extension is off; the selected one comes from a pyRevit folder only.
+            new Scenario("tools-off", m => m.Host(), (vm, w) =>
+            {
+                vm.ShowTools = true;
+                vm.Tools.Show = vm.Tools.ShowOptions.Single(o => o.Value == ToolShow.Off);
+                vm.Tools.Selected = vm.Tools.Rows.Single(r => r.Name == "Profile Generator");
+            }),
+
+            new Scenario("tools-narrow", m => m.Host(), (vm, w) =>
+            {
+                vm.ShowTools = true;
+                vm.Tools.Selected = vm.Tools.Rows.Single(r => r.Name == "Inventário Casework");
+                w.Width = w.MinWidth;
+                w.Height = w.MinHeight;
+            }),
+
+            // Back on the Add-ins tab: the name tooltip now counts each add-in's tools; turning one off says how many.
+            new Scenario("tools-then-addins", m => m.Host(), (vm, w) =>
+            {
+                vm.ShowTools = true;
+                vm.ShowAddinsOf.Execute(vm.Tools.Rows.Single(r => r.Name == "SheetGen"));
+                Row(vm, "DiRoots.One", 2026).IsChecked = true;
+                vm.TurnOff.Execute(null);
+            }),
         };
 
         static AddinRow Row(MainViewModel vm, string name, int year) =>
@@ -115,6 +154,30 @@ namespace Grid.AddinManager.Sandbox
                     {
                         string file = Path.Combine(folder, s.Name + ".png");
                         Snapshot(Open(s), file);
+                        Console.WriteLine("ok " + file);
+                    }
+                    return 0;
+                }
+                // This computer's real add-ins and saved ribbons, read only (Apply is never called): pictures of the
+                // Tools tab to check the catalog against what Revit really shows.
+                int real = Array.IndexOf(args, "--real-tools");
+                if (real >= 0)
+                {
+                    string folder = Path.GetFullPath(real + 1 < args.Length ? args[real + 1] : "snapshots");
+                    Directory.CreateDirectory(folder);
+                    string[] picks = { null, "GRIDLab", "DiRoots" };
+                    foreach (string pickPlugin in picks)
+                    {
+                        var vm = new MainViewModel(MachineHost.ForThisMachine(null));
+                        var realWindow = new MainWindow(vm);
+                        vm.ShowTools = true;
+                        if (pickPlugin != null)
+                        {
+                            vm.Tools.Search = pickPlugin;
+                            vm.Tools.Selected = vm.Tools.Shown.Cast<ToolRow>().FirstOrDefault(r => r.HasDescription);
+                        }
+                        string file = Path.Combine(folder, "real-tools" + (pickPlugin == null ? "" : "-" + pickPlugin) + ".png");
+                        Snapshot(realWindow, file);
                         Console.WriteLine("ok " + file);
                     }
                     return 0;

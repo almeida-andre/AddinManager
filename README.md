@@ -29,6 +29,43 @@ with that Revit version already chosen.
 
 Revit reads add-ins only when it starts, so changes apply the next time each Revit version starts.
 
+## Tools tab: what each add-in puts on the ribbon
+
+The **Tools** page (header switch, or Ctrl+2) lists every button your add-ins and pyRevit extensions put on the Revit
+ribbon, grouped by **plugin › tab › panel**, with its icon and tooltip. Revit's own commands are left out.
+
+- **Search** looks in the tool's name, tooltip, plugin, tab, panel and menu, and in your own notes and tags. Filters:
+  one plugin, one Revit version, and *Starred*, *With my notes or tags*, *Add-in on*, *Add-in or extension off*,
+  *Not seen on a ribbon*.
+- **Details** (right): where it is on the ribbon (tab › panel › menu), the full description, which add-in manifest loads
+  it, the DLL and command class, or the pyRevit bundle folder; *Open folder* and *Show its add-in* (back to the Add-ins
+  page, searching for it).
+- **My notes**: a note, comma-separated tags and a star per tool, saved as you type in
+  `%APPDATA%\Grid\AddinManager\tool-notes.json`. Notes follow the tool across Revit versions.
+- Tools whose add-in is off show **ADD-IN OFF** (or *OFF IN 2025*); tools of pyRevit extensions turned off in pyRevit
+  show **EXTENSION OFF**. On the Add-ins page, the name tooltip counts each add-in's tools, and *Turn off* says how many
+  tools would leave the ribbon.
+
+### Where the list comes from
+
+Most add-ins build their buttons in code when Revit starts, so the list can only be read from a running Revit. The GRID C#
+button does it, read-only, and saves the result for the app:
+
+- each Revit version saves `%LOCALAPPDATA%\Grid\AddinManager\ribbon\ribbon-<year>.json` at its first idle moment after
+  startup, and again whenever you click its *Add-in Manager* button (catches a pyRevit reload);
+- icons are saved once as 32 px PNGs in `ribbon\icons\` (about 1 s the very first time for ~370 tools; later starts take
+  a few hundredths of a second, since only new tools' icons are drawn);
+- each button is tied to its add-in by the DLL Revit names for it (`PushButton.AssemblyName`). pyRevit builds one DLL per
+  extension (`pyRevit_2026_<hash>_<extension>.dll`), which names the extension. Buttons built without the Revit API
+  (Autodesk Precast, a few Rhino.Inside toggles) take their panel's add-in, else show their tab as *Unknown add-in*.
+
+**pyRevit extensions** are also read from their folders (pyRevit's built-in extensions, `%APPDATA%\pyRevit\Extensions` and
+the `userextensions` folders in `pyRevit_config.ini`): titles and tooltips from `bundle.yaml` or `script.py`. This adds
+the tools of extensions no ribbon shows (turned off in pyRevit), and the bundle folder of the ones it does.
+
+A Revit version that has never saved its ribbon is named above the list ("open it once"). `Grid.AddinManager.exe
+--tools-report tools.tsv` writes the whole catalog (with your notes) as a tab-separated file that opens in Excel.
+
 ## How an add-in is turned off
 
 Its manifest is renamed from `X.addin` to `X.addin.disabled`, and back again to turn it on. Revit only loads `*.addin`. This is the same
@@ -84,21 +121,23 @@ the app if it is open, then:
 | App | `%LOCALAPPDATA%\Programs\Grid.AddinManager\Grid.AddinManager.exe` + Start Menu and desktop shortcuts *GRID Add-in Manager* |
 | Revit button | `%AppData%\Autodesk\Revit\Addins\<year>\Grid.AddinManager.addin` + folder `Grid.AddinManager\` |
 | Profiles | `%APPDATA%\Grid\AddinManager\profiles.json` |
+| Tool notes | `%APPDATA%\Grid\AddinManager\tool-notes.json` |
+| Saved ribbons | `%LOCALAPPDATA%\Grid\AddinManager\ribbon\ribbon-<year>.json` + `icons\` (written by the Revit button) |
 
 No administrator rights are needed to install. The first time Revit starts with the button, it asks whether to load it:
 choose **Always Load**. Build output goes to `%LOCALAPPDATA%\RevitAddins\build\Grid.AddinManager\` (outside OneDrive).
 
 Command line: `Grid.AddinManager.exe [--year 2025]` opens the window; `--scan-report file.tsv` writes what it finds and exits
-(changes nothing).
+(changes nothing); `--tools-report file.tsv` writes the Tools page's catalog and exits.
 
 ## Layout
 
 | Folder | What |
 |---|---|
-| `src/AddinManager/Core` | Scanning manifests and bundles, planning and running renames, elevation guard, profiles. No WPF; unit-tested. |
+| `src/AddinManager/Core` | Scanning manifests and bundles, planning and running renames, elevation guard, profiles; the tool catalog (`RibbonSnapshot`, `ToolCatalog`, `PyRevitScanner`, `ToolText`, `ToolNotes`). No WPF; unit-tested. `RibbonSnapshot.cs` is also compiled into the Revit button. |
 | `src/AddinManager/UI` | WPF window (house style: zinc palette, Aptos, card with shadow), view model. Drawn by the sandbox. |
 | `src/AddinManager/App` | Desktop entry point (`Program.cs`), `ProcessElevator` (runas), manifest, icon. |
-| `src/AddinManager.Revit` | The GRID C# > Utilities button: one DLL per Revit version (2024 .NET Framework 4.8, 2025/2026 .NET 8). It compiles against the first release of each year's Revit API (`Nice3point.Revit.Api.*` reference packages, compile time only), because Revit 2025.5/2026.5 moved to .NET 10 and their own DLLs cannot be referenced from .NET 8; the .NET 8 DLL loads in every update of the year. |
+| `src/AddinManager.Revit` | The GRID C# > Utilities button, and `RibbonCapture` (saves the ribbon's add-in tools; reads the ribbon through AdWindows, which the Revit API cannot list, and the DLL of each button through the Revit API): one DLL per Revit version (2024 .NET Framework 4.8, 2025/2026 .NET 8). It compiles against the first release of each year's Revit API (`Nice3point.Revit.Api.*` reference packages, compile time only), because Revit 2025.5/2026.5 moved to .NET 10 and their own DLLs cannot be referenced from .NET 8; the .NET 8 DLL loads in every update of the year. |
 | `tests/` | xUnit tests of Core on throwaway folder trees. |
 | `sandbox/` | The real window on a fake computer under %TEMP%; `--snapshot` saves one PNG per scenario. |
 | `tools/make-icons.ps1` | Draws the ribbon PNGs and the app's `.ico`. |

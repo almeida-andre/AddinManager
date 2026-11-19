@@ -40,10 +40,13 @@ namespace Grid.AddinManager.UI
         Profile _selectedProfile;
         string _profileName = "";
         string _reportTitle;
+        bool _showTools;
 
         public MainViewModel(IAddinHost host, int? startYear = null)
         {
             _host = host;
+            Tools = new ToolsViewModel(host, s => Status = s);
+            ShowAddinsOf = new RelayCommand(p => ShowAddinsFor(p as ToolRow ?? Tools.Selected), _ => Tools.Selected != null);
             _view = (ListCollectionView)CollectionViewSource.GetDefaultView(Rows);
             _view.Filter = o => Matches((AddinRow)o);
             StateOptions = new[]
@@ -85,6 +88,72 @@ namespace Grid.AddinManager.UI
             LoadProfiles();
             if (Status.Length == 0)
                 Status = "Switches and buttons only stage changes: nothing is written until you click Apply.";
+        }
+
+        // ---------------------------------------------------------------- tabs
+
+        /// <summary>The Tools tab: the tools each add-in puts on the ribbon. Read the first time it is shown.</summary>
+        public ToolsViewModel Tools { get; }
+
+        public bool ShowTools
+        {
+            get => _showTools;
+            set
+            {
+                if (!Set(ref _showTools, value))
+                    return;
+                Raise(nameof(ShowAddins));
+                if (value && !Tools.IsLoaded)
+                    LoadTools();
+            }
+        }
+
+        public bool ShowAddins
+        {
+            get => !_showTools;
+            set => ShowTools = !value;
+        }
+
+        /// <summary>From a tool: back to the Add-ins tab, searching for its add-in.</summary>
+        public ICommand ShowAddinsOf { get; }
+
+        void ShowAddinsFor(ToolRow tool)
+        {
+            if (tool == null)
+                return;
+            AddinEntry addin = tool.Entry.Addins.OrderByDescending(a => a.SortYear).FirstOrDefault();
+            ShowTools = false;
+            ClearYears();
+            StateOption = StateOptions[0];
+            Search = addin?.Name ?? tool.Plugin;
+            Status = addin == null
+                ? "No add-in manifest was matched to \"" + tool.Name + "\"; searching for its plugin's name."
+                : "Add-ins that make \"" + tool.Name + "\".";
+        }
+
+        /// <summary>Reads the tools again for the add-ins listed now, and counts each add-in's tools.</summary>
+        void LoadTools()
+        {
+            Mouse.OverrideCursor = Cursors.Wait;
+            try
+            {
+                IReadOnlyList<int> installed;
+                try
+                {
+                    installed = _host.InstalledRevitYears();
+                }
+                catch (Exception)
+                {
+                    installed = new int[0];
+                }
+                Tools.Load(Rows.Select(r => r.Entry).ToList(), installed);
+                foreach (AddinRow row in Rows)
+                    row.ToolCount = Tools.ToolCountFor(row.Entry);
+            }
+            finally
+            {
+                Mouse.OverrideCursor = null;
+            }
         }
 
         // ---------------------------------------------------------------- list and filters
@@ -373,6 +442,8 @@ namespace Grid.AddinManager.UI
                   + "disable all add-ins, so none of them load there.";
             if (keepState)
                 Status = "List read again.";
+            if (Tools.IsLoaded)
+                LoadTools();
             Changed();
         }
 
@@ -585,9 +656,11 @@ namespace Grid.AddinManager.UI
                     r.Stage(on);
             });
             int staged = rows.Count(r => r.HasChange);
+            int tools = on ? 0 : rows.Where(r => r.HasChange).Sum(r => r.ToolCount);
             Status = staged == 0
                 ? "The checked add-ins are already " + (on ? "on" : "off") + "."
-                : PendingCount + " pending " + (PendingCount == 1 ? "change" : "changes") + ". Review, then Apply.";
+                : PendingCount + " pending " + (PendingCount == 1 ? "change" : "changes") + ". Review, then Apply."
+                  + (tools > 0 ? " Turning these off hides " + tools + (tools == 1 ? " tool" : " tools") + " from the ribbon (Tools tab)." : "");
         }
 
         void DiscardChanges()
