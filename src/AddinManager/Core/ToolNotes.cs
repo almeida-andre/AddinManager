@@ -75,16 +75,14 @@ namespace Grid.AddinManager.Core
             {
                 Notes = notes.Where(n => n != null && !n.IsEmpty).OrderBy(n => n.Key, StringComparer.Ordinal).ToList(),
             };
-            string temp = File + ".tmp";
+            string temp = RibbonFiles.TempFor(File);
             using (FileStream fs = System.IO.File.Create(temp))
             using (var writer = JsonReaderWriterFactory.CreateJsonWriter(fs, Encoding.UTF8, false, true))
             {
                 new DataContractJsonSerializer(typeof(ToolNoteFile)).WriteObject(writer, data);
                 writer.Flush();
             }
-            if (System.IO.File.Exists(File))
-                System.IO.File.Delete(File);
-            System.IO.File.Move(temp, File);
+            RibbonFiles.ReplaceWith(temp, File);
         }
     }
 }

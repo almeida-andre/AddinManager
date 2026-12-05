@@ -37,7 +37,17 @@ namespace Grid.AddinManager.UI
             : "Installed for your Windows user only.";
 
         /// <summary>Tools this add-in puts on the ribbon (Tools tab), once the tools have been read; -1 before.</summary>
-        public int ToolCount { get; set; } = -1;
+        public int ToolCount
+        {
+            get => _toolCount;
+            set
+            {
+                if (Set(ref _toolCount, value))
+                    Raise(nameof(NameToolTip));
+            }
+        }
+
+        int _toolCount = -1;
 
         public string NameToolTip
         {

@@ -26,7 +26,7 @@ namespace Grid.AddinManager.UI
         readonly ListCollectionView _view;
         readonly DispatcherTimer _saveTimer;
         Dictionary<string, ToolNote> _notes = new Dictionary<string, ToolNote>(StringComparer.Ordinal);
-        bool _notesDirty;
+        readonly HashSet<string> _dirtyKeys = new HashSet<string>(StringComparer.Ordinal);
 
         string _search = "";
         Option<string> _plugin;
@@ -311,23 +311,45 @@ namespace Grid.AddinManager.UI
 
         void OnNoteChanged(ToolRow row)
         {
-            _notesDirty = true;
+            _dirtyKeys.Add(row.Entry.Key);
             _saveTimer.Stop();
             _saveTimer.Start();
             if (_show.Value == ToolShow.Favorites || _show.Value == ToolShow.WithNotes)
                 Changed(); // the row stays until the filter is applied again, so a click never makes it vanish
         }
 
-        /// <summary>Writes the notes if anything changed. Called by the timer, before a reload and when the window closes.</summary>
+        /// <summary>
+        /// Writes the notes edited here, merged into what is on disk now: another copy of the app may have saved since.
+        /// If the file cannot be read, nothing is written (it would be replaced by this copy's notes only).
+        /// Called by the timer, before a reload and when the window closes.
+        /// </summary>
         public void SaveNotes()
         {
             _saveTimer.Stop();
-            if (!_notesDirty)
+            if (_dirtyKeys.Count == 0)
                 return;
+            Dictionary<string, ToolNote> onDisk;
             try
             {
-                _host.Notes.Save(_notes.Values);
-                _notesDirty = false;
+                onDisk = _host.Notes.Load();
+            }
+            catch (Exception ex)
+            {
+                _status("Notes not saved: " + _host.Notes.File + " could not be read (" + ex.Message
+                        + "). Fix or remove that file, then edit a note again.");
+                return;
+            }
+            foreach (string key in _dirtyKeys)
+            {
+                if (_notes.TryGetValue(key, out ToolNote note) && !note.IsEmpty)
+                    onDisk[key] = note;
+                else
+                    onDisk.Remove(key);
+            }
+            try
+            {
+                _host.Notes.Save(onDisk.Values);
+                _dirtyKeys.Clear();
             }
             catch (Exception ex)
             {

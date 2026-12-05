@@ -260,7 +260,8 @@ namespace Grid.AddinManager.Core
         /// <summary>The docstring: the first statement of the file, when it is a triple-quoted string.</summary>
         public static string ModuleDocstring(string code)
         {
-            Match m = Regex.Match(code ?? "", @"\A(?:\s*#[^\n]*\n|\s+)*[uUrR]?(""""""|''')(.*?)\1", RegexOptions.Singleline);
+            // Atomic group with disjoint alternatives: leading blank lines never backtrack (no exponential time).
+            Match m = Regex.Match(code ?? "", @"\A(?>(?:[ \t]*#[^\n]*\n|\s)*)[uUrR]?(""""""|''')(.*?)\1", RegexOptions.Singleline);
             return m.Success ? Empty(m.Groups[2].Value.Trim()) : null;
         }
 

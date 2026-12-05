@@ -49,7 +49,7 @@ namespace Grid.AddinManager.UI
                 TextBox search = ActiveSearch;
                 if (search.IsKeyboardFocused && search.Text.Length > 0)
                     search.Clear();
-                else if (Keyboard.FocusedElement is TextBox box && !box.IsReadOnly && box != search)
+                else if (_vm.ShowTools && Keyboard.FocusedElement is TextBox box && !box.IsReadOnly && box != search)
                     ToolList.Focus(); // leaving a note box: Escape never closes the window while typing
                 else
                     Close();

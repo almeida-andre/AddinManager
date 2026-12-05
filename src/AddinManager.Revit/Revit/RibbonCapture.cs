@@ -78,6 +78,14 @@ namespace Grid.AddinManager.Revit
             string iconFolder = RibbonFiles.IconFolder(folder);
             Directory.CreateDirectory(iconFolder);
 
+            // Icons changed by an add-in update are picked up: every icon is redrawn once a day.
+            string marker = Path.Combine(iconFolder, "drawn.txt");
+            if (!File.Exists(marker) || DateTime.Now - File.GetLastWriteTime(marker) > TimeSpan.FromDays(1))
+            {
+                redrawIcons = true;
+                File.WriteAllText(marker, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
+            }
+
             var snapshot = new RibbonSnapshot
             {
                 Year = int.Parse(uiapp.Application.VersionNumber, CultureInfo.InvariantCulture),
@@ -97,10 +105,6 @@ namespace Grid.AddinManager.Revit
                 };
                 if (tool.Name == null)
                     continue;
-                string key = RibbonFiles.ToolKey(tool.Tab, tool.Panel, tool.Group, tool.Name);
-                if (!keys.Add(key))
-                    continue;
-
                 tool.ToolTip = TipText(f.Item, out string longTip);
                 tool.LongToolTip = longTip;
                 if (buttons.TryGetValue(ApiKey(f.Item.Id), out PushButton button))
@@ -108,6 +112,19 @@ namespace Grid.AddinManager.Revit
                     tool.Assembly = Safe(() => button.AssemblyName);
                     tool.ClassName = Safe(() => button.ClassName);
                 }
+
+                // Same labels as an earlier button (two add-ins with a "Tools" panel on the Add-Ins tab): tell them apart
+                // by DLL file name (the same in every Revit version), else by position.
+                string key = RibbonFiles.ToolKey(tool.Tab, tool.Panel, tool.Group, tool.Name);
+                if (keys.Contains(key))
+                {
+                    string alt = key + "|" + RibbonFiles.Norm(Path.GetFileName(tool.Assembly ?? ""));
+                    for (int n = 2; keys.Contains(alt); n++)
+                        alt = key + "|#" + n;
+                    key = alt;
+                }
+                keys.Add(key);
+                tool.Key = key;
                 tool.Icon = SaveIcon(f.Item, iconFolder, RibbonFiles.IconName(key), redrawIcons);
                 snapshot.Tools.Add(tool);
             }

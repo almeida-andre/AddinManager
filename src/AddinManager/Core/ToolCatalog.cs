@@ -154,7 +154,7 @@ namespace Grid.AddinManager.Core
                 inventory.Snapshots[snapshot.Year] = snapshot;
                 foreach (RibbonTool t in snapshot.Tools)
                 {
-                    string key = RibbonFiles.ToolKey(t.Tab, t.Panel, t.Group, t.Name);
+                    string key = t.Key ?? RibbonFiles.ToolKey(t.Tab, t.Panel, t.Group, t.Name);
                     if (!byKey.TryGetValue(key, out ToolEntry entry))
                     {
                         entry = new ToolEntry { Key = key, Source = ToolSource.Ribbon };
