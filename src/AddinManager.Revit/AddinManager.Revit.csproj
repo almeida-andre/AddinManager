@@ -39,6 +39,13 @@
   <ItemGroup>
     <PackageReference Include="Nice3point.Revit.Api.RevitAPI" Version="$(RevitApiPackage)" ExcludeAssets="runtime" PrivateAssets="all" />
     <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" Version="$(RevitApiPackage)" ExcludeAssets="runtime" PrivateAssets="all" />
+    <!-- The ribbon control (Autodesk.Windows): lists every tab, which the Revit API cannot. -->
+    <PackageReference Include="Nice3point.Revit.Api.AdWindows" Version="$(RevitApiPackage)" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The snapshot format, shared with the desktop app that reads it. -->
+    <Compile Include="..\AddinManager\Core\RibbonSnapshot.cs" Link="Core\RibbonSnapshot.cs" />
   </ItemGroup>
 
   <ItemGroup>

@@ -36,11 +36,26 @@ namespace Grid.AddinManager.UI
             ? "Installed for every user of this computer. Changing it asks for administrator permission."
             : "Installed for your Windows user only.";
 
+        /// <summary>Tools this add-in puts on the ribbon (Tools tab), once the tools have been read; -1 before.</summary>
+        public int ToolCount
+        {
+            get => _toolCount;
+            set
+            {
+                if (Set(ref _toolCount, value))
+                    Raise(nameof(NameToolTip));
+            }
+        }
+
+        int _toolCount = -1;
+
         public string NameToolTip
         {
             get
             {
                 string text = Entry.Name;
+                if (ToolCount > 0)
+                    text += "\n" + ToolCount + (ToolCount == 1 ? " tool" : " tools") + " on the ribbon (see the Tools tab)";
                 if (!string.IsNullOrEmpty(Entry.Kind))
                     text += "\n" + Entry.Kind;
                 if (!string.IsNullOrEmpty(VendorToolTip))

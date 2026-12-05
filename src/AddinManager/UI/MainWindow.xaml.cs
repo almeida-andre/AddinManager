@@ -23,12 +23,20 @@ namespace Grid.AddinManager.UI
             Closing += OnClosing;
         }
 
+        /// <summary>The search box of the page shown.</summary>
+        TextBox ActiveSearch => _vm.ShowTools ? ToolSearch : Search;
+
         void OnPreviewKeyDown(object sender, KeyEventArgs e)
         {
             if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
             {
-                Search.Focus();
-                Search.SelectAll();
+                ActiveSearch.Focus();
+                ActiveSearch.SelectAll();
+                e.Handled = true;
+            }
+            else if ((e.Key == Key.D1 || e.Key == Key.D2) && Keyboard.Modifiers == ModifierKeys.Control)
+            {
+                _vm.ShowTools = e.Key == Key.D2;
                 e.Handled = true;
             }
             else if (e.Key == Key.F5)
@@ -38,17 +46,21 @@ namespace Grid.AddinManager.UI
             }
             else if (e.Key == Key.Escape)
             {
-                if (Search.IsKeyboardFocused && Search.Text.Length > 0)
-                    Search.Clear();
+                TextBox search = ActiveSearch;
+                if (search.IsKeyboardFocused && search.Text.Length > 0)
+                    search.Clear();
+                else if (_vm.ShowTools && Keyboard.FocusedElement is TextBox box && !box.IsReadOnly && box != search)
+                    ToolList.Focus(); // leaving a note box: Escape never closes the window while typing
                 else
                     Close();
                 e.Handled = true;
             }
         }
 
-        /// <summary>Pending changes are never lost silently.</summary>
+        /// <summary>Pending changes are never lost silently; notes typed a moment ago are written.</summary>
         void OnClosing(object sender, CancelEventArgs e)
         {
+            _vm.Tools.SaveNotes();
             int pending = _vm.PendingCount;
             if (pending == 0)
                 return;
@@ -157,6 +169,55 @@ namespace Grid.AddinManager.UI
             if (MessageBox.Show(this, "Delete the profile \"" + profile.Name + "\"?", "Add-in Manager",
                     MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
                 _vm.DeleteSelectedProfile();
+        }
+
+        // ---------------------------------------------------------------- Tools page
+
+        void PageAddins_Click(object sender, RoutedEventArgs e) => _vm.ShowTools = false;
+
+        void PageTools_Click(object sender, RoutedEventArgs e) => _vm.ShowTools = true;
+
+        void ClearToolSearch_Click(object sender, RoutedEventArgs e)
+        {
+            ToolSearch.Clear();
+            ToolSearch.Focus();
+        }
+
+        /// <summary>The tool a menu item or button belongs to: its row, else the selected tool.</summary>
+        ToolRow ToolOf(object sender) => (sender as FrameworkElement)?.DataContext as ToolRow ?? _vm.Tools.Selected;
+
+        void OpenToolFolder_Click(object sender, RoutedEventArgs e)
+        {
+            ToolRow tool = ToolOf(sender);
+            if (tool?.Folder == null)
+                return;
+            if (tool.BundleFolder == null && tool.Assembly != null && System.IO.File.Exists(tool.Assembly))
+                Start("explorer.exe", "/select,\"" + tool.Assembly + "\"");
+            else
+                Start("explorer.exe", "\"" + tool.Folder + "\"");
+        }
+
+        void CopyToolName_Click(object sender, RoutedEventArgs e)
+        {
+            ToolRow tool = ToolOf(sender);
+            if (tool == null)
+                return;
+            try
+            {
+                Clipboard.SetText(tool.Name);
+                _vm.Status = "Copied: " + tool.Name;
+            }
+            catch (Exception ex)
+            {
+                _vm.Status = "Could not copy the name: " + ex.Message;
+            }
+        }
+
+        void ShowToolAddin_Click(object sender, RoutedEventArgs e)
+        {
+            ToolRow tool = ToolOf(sender);
+            if (tool != null)
+                _vm.ShowAddinsOf.Execute(tool);
         }
 
         void Start(string exe, string arguments)

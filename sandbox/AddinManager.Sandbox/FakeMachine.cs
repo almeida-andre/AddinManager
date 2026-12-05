@@ -26,6 +26,7 @@ namespace Grid.AddinManager.Sandbox
                 new AddinRoot(Path.Combine(dir, @"AppData\Autodesk\ApplicationPlugins"), AddinScope.CurrentUser, RootKind.Bundles, @"AppData\ApplicationPlugins"),
             };
             Fill(brokenBundle);
+            FakeTools.Write(this);
         }
 
         public string Dir { get; }
@@ -46,7 +47,8 @@ namespace Grid.AddinManager.Sandbox
                 (op, backup) => op.Source.Contains(@"\ProgramData\") ? OpResult.Denied(op) : FileOps.Execute(op, backup));
             return new MachineHost(Roots, runner, new ProfileStore(Path.Combine(Dir, "profiles.json")),
                 () => new[] { 2024, 2025, 2026 }, () => running ?? new[] { 2025 },
-                new RevitAddinsData(Path.Combine(Dir, @"AppData\Autodesk\Revit")));
+                new RevitAddinsData(Path.Combine(Dir, @"AppData\Autodesk\Revit")),
+                FakeTools.RibbonFolder(Dir), () => FakeTools.ScanPyRevit(Dir), new ToolNoteStore(FakeTools.NotesFile(Dir)));
         }
 
         /// <summary>Load times (ms) Revit 2025 "measured" for the fake add-ins; 2026 gets a little less.</summary>
