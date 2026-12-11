@@ -1,4 +1,4 @@
-# Draws the Add-in Manager icon (black rounded square with a white on/off switch, like the other GRID C# buttons)
+# Draws the Add-in Manager icon (Grasshopper-green rounded square with a white on/off switch)
 # and writes:
 #   src\AddinManager.Revit\Resources\icon16.png, icon32.png   ribbon button
 #   src\AddinManager\App\AppIcon.ico                          desktop app (16 to 256 px, PNG frames)
@@ -25,14 +25,15 @@ function New-IconPng([int]$s) {
     $g.SmoothingMode = 'AntiAlias'
     $g.PixelOffsetMode = 'HighQuality'
     $g.Clear([System.Drawing.Color]::Transparent)
-    $ink = [System.Drawing.Color]::FromArgb(255, 0x18, 0x18, 0x1B)
+    # Grasshopper green: the fill of a selected component on the canvas (GH_Skin.palette_normal_selected).
+    $ink = [System.Drawing.Color]::FromArgb(255, 0x82, 0xD7, 0x32)
 
     # Card: the whole square at small sizes, a little margin at large ones.
     $m = if ($s -ge 48) { [single]($s * 0.04) } else { [single]0 }
     $card = New-RoundedRect $m $m ($s - 2 * $m) ($s - 2 * $m) ([single]($s * 0.22))
     $g.FillPath((New-Object System.Drawing.SolidBrush $ink), $card)
 
-    # Switch: white pill, dark knob on the right (= on).
+    # Switch: white pill, green knob on the right (= on).
     $w = [single]($s * 0.66); $h = [single]($s * 0.36)
     $x = [single](($s - $w) / 2); $y = [single](($s - $h) / 2)
     $pill = New-RoundedRect $x $y $w $h ([single]($h / 2))
