@@ -4,6 +4,8 @@ Choose which Revit add-ins load **before Revit starts**. It is a desktop app tha
 AddInManager and the DiRoots App Manager. A button in Revit's **GRID C#** tab (Utilities panel) also opens it,
 with that Revit version already chosen.
 
+![The Add-in Manager window](docs/window.png)
+
 - Lists every add-in Revit would load, for every installed version (2014 and later). It reads all five places Revit uses:
   `ProgramData` and `AppData` `\Autodesk\Revit\Addins\<year>`, plus `ApplicationPlugins` bundles in `ProgramData`,
   `AppData` and `Program Files`.
