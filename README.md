@@ -36,6 +36,8 @@ Revit reads add-ins only when it starts, so changes apply the next time each Rev
 The **Tools** page (header switch, or Ctrl+2) lists every button your add-ins and pyRevit extensions put on the Revit
 ribbon, grouped by **plugin › tab › panel**, with its icon and tooltip. Revit's own commands are left out.
 
+![The Tools tab](docs/tools.png)
+
 - **Search** looks in the tool's name, tooltip, plugin, tab, panel and menu, and in your own notes and tags. Filters:
   one plugin, one Revit version, and *Starred*, *With my notes or tags*, *Add-in on*, *Add-in or extension off*,
   *Not seen on a ribbon*.
