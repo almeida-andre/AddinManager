@@ -144,3 +144,7 @@ Command line: `Grid.AddinManager.exe [--year 2025]` opens the window; `--scan-re
 | `installer/` | Inno Setup script and `build-installer.ps1` (output in `dist/`, not committed). |
 
 The app targets .NET Framework 4.8 (part of Windows 10 and 11) and uses no NuGet packages.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
